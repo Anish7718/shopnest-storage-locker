@@ -1,248 +1,202 @@
 # ShopNest Storage Locker
 
-An Azure-powered cloud storage management solution for e-commerce data, demonstrating Blob Storage, Data Lake Storage Gen2, Azure Table Storage, Azure Files, lifecycle management, and secure file sharing.
+A practical Python project demonstrating Microsoft Azure Storage services for e-commerce data. The repository contains **two separate run modes**:
 
-## Project Overview
+1. **Public Demo (`app.py`)** â€” an offline Streamlit showcase using sample data. It does not connect to or modify Azure.
+2. **Azure Implementation (`azure_app.py`)** â€” the original Azure-connected application. Run it with your own Azure subscription, Storage Account, permissions, and local configuration.
 
-ShopNest Storage Locker provides a centralized cloud storage solution for managing e-commerce data.
+> The public demo is intentionally disconnected from Azure. Historical Azure test results below describe the original hands-on implementation, not a live connection from the public demo.
 
-The project demonstrates how raw business data can be uploaded, organized, secured, queried, and managed using Microsoft Azure Storage services.
+## Public demo
 
-### Data Managed
+- GitHub: https://github.com/Anish7718/shopnest-storage-locker
+- Streamlit demo: Deploy this repository using Streamlit Community Cloud, selecting branch `main` and main file `app.py`. Add the deployed URL here after deployment.
 
-- Orders — CSV
-- Products — JSON
-- Customer Reviews — TXT
-- Product Images — SVG
-
-## Technology Stack
-
-| Technology | Purpose |
-|---|---|
-| Python 3.12 | Backend development |
-| Microsoft Azure | Cloud infrastructure |
-| Azure Blob Storage | Object storage |
-| Azure Data Lake Storage Gen2 | Hierarchical data organization |
-| Azure Table Storage | NoSQL data storage |
-| Azure Files | SMB file sharing |
-| Azure Identity | Authentication |
-| Streamlit | Interactive dashboard |
-| Pandas | Data processing and presentation |
-
-## Key Features
-
-### 1. Upload & Browse
-- Upload e-commerce datasets to Azure Blob Storage.
-- Organize monthly order data using year/month partitions.
-- Store product images in a separate container.
-- Set content types and blob metadata.
-- Explore storage containers and folder structures.
-
-### 2. Access Tier Management
-- Hot tier for frequently accessed data.
-- Cool tier for infrequently accessed data.
-- Archive tier for historical data.
-- Date-based tier planning and application.
-- Azure lifecycle management policy.
-
-### 3. Secure File Sharing
-- Generate temporary User Delegation SAS URLs.
-- Read-only access permissions.
-- Configurable link expiry.
-- Microsoft Entra ID authentication.
-
-### 4. Azure Table Storage
-- Store delivery zone information.
-- Point lookups using PartitionKey and RowKey.
-- State-based queries.
-- Non-COD zone filtering.
-- Query execution time measurement.
-
-### 5. Flat vs Hierarchical Namespace
-- Demonstrate flat and hierarchical storage concepts.
-- Perform directory rename operations.
-- Restore the original directory.
-- Measure operation time and operation count.
-
-### 6. Azure Files
-- SMB file share named `warehouse`.
-- Transaction optimized access tier.
-- Sample warehouse document upload.
-
-## Azure Storage Architecture
-
-```text
-                  ShopNest Raw Data
-                         |
-                         v
-                  Python Upload Pipeline
-                         |
-                         v
-                 Azure Storage Account
-                         |
-          +--------------+--------------+
-          |              |              |
-          v              v              v
-      Blob Storage   Table Storage   Azure Files
-          |              |              |
-          v              v              v
-       Data Lake     Delivery Zones   Warehouse
-       Containers
-          |
-    +-----+------+
-    |     |      |
-  Orders Products Reviews
-          |
-          v
-   Streamlit Dashboard
-```
-
-## Azure Resources
-
-| Resource | Configuration |
-|---|---|
-| Resource Group | `rg-rrdata-shopnest` |
-| Storage Account | `strrdatashopnestanish` |
-| Region | Central India |
-| Account Kind | StorageV2 |
-| Replication | Standard LRS |
-| Hierarchical Namespace | Enabled |
-| Blob Container | lake |
-| Blob Container | images |
-| Table | DeliveryZones |
-| File Share | warehouse |
-
-## Project Structure
-
-```text
-shopnest-storage-locker/
-│
-├── app.py
-├── locker.py
-├── upload.py
-├── lifecycle.json
-├── requirements.txt
-├── .env.example
-├── .gitignore
-├── AGENTS.md
-├── README.md
-│
-└── docs/
-    ├── architecture.md
-    ├── azure-setup.md
-    └── testing.md
-```
-
-## Installation and Setup
-
-### 1. Clone the repository
-
-```bash
-git clone <YOUR_GITHUB_REPOSITORY_URL>
-cd shopnest-storage-locker
-```
-
-### 2. Create a virtual environment
-
-```bash
-python -m venv .venv
-```
-
-### 3. Activate the environment
-
-Windows PowerShell:
+### Run the public demo locally
 
 ```powershell
+python -m venv .venv
 .\.venv\Scripts\Activate.ps1
-```
-
-### 4. Install dependencies
-
-```bash
+python -m pip install --upgrade pip
 pip install -r requirements.txt
+python -m streamlit run app.py
 ```
 
-### 5. Configure environment variables
+The public demo uses sample data and does not require Azure credentials or Streamlit secrets.
 
-Copy `.env.example` to `.env` and configure the storage account.
+## Azure implementation
+
+### Features demonstrated
+
+- Azure Blob Storage containers: `lake` and `images`.
+- Azure Data Lake Storage Gen2 hierarchical namespace and date-partitioned order paths.
+- Hot, Cool, and Archive access-tier planning and tier operations.
+- Short-lived, read-only User Delegation SAS link generation.
+- Azure Table Storage delivery-zone records and lookups.
+- Hierarchical directory rename operations.
+- Azure Files `warehouse` share as part of the documented practical environment.
+
+The Azure-connected app and upload pipeline are intended for a developer's own Azure environment. They are not used by the public demo.
+
+### Prerequisites
+
+- Python 3.12
+- Git
+- Azure CLI
+- An Azure subscription
+- A StorageV2 account with hierarchical namespace enabled (ADLS Gen2)
+- Appropriate data-plane RBAC permissions for the signed-in identity
+- A local ShopNest source-data directory containing the expected project datasets
+
+### Install and configure
+
+```powershell
+git clone https://github.com/Anish7718/shopnest-storage-locker.git
+cd shopnest-storage-locker
+
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+
+python -m pip install --upgrade pip
+pip install -r requirements-azure.txt
+
+Copy-Item .env.example .env
+notepad .env
+```
+
+Set your own values in `.env`:
 
 ```env
-AZURE_STORAGE_ACCOUNT=your_storage_account
+AZURE_STORAGE_ACCOUNT=your_storage_account_name
 SOURCE_DIR=../shopnest-data-shapes/data/raw
 AZURE_STORAGE_CONNECTION_STRING=
 ```
 
-Never commit `.env` or expose storage credentials.
+Use the Storage Account **name**, not its URL. Keep the connection-string value blank when using Microsoft Entra ID / Azure CLI authentication. Never commit `.env`, account keys, SAS tokens, or connection strings.
 
-### 6. Authenticate with Azure
+### Authenticate and select your subscription
 
-```bash
+```powershell
 az login
+az account show
+az account set --subscription "<YOUR_SUBSCRIPTION_ID>"
 ```
 
-Ensure the authenticated identity has the required Azure Storage data-plane RBAC permissions.
+Assign the signed-in identity only the permissions required by the operations you intend to run. The application uses `DefaultAzureCredential`; Azure CLI authentication is suitable for local development.
 
-### 7. Run the application
+Typical data-plane roles to evaluate:
+- `Storage Blob Data Contributor` for blob upload, read, tier, and directory operations.
+- `Storage Table Data Contributor` for delivery-zone table operations.
 
-```bash
-python -m streamlit run app.py
+Assign roles at the narrowest suitable scope. Azure Files SMB access may require separate share-level configuration and is not automatically granted by the Blob/Table roles above.
+
+### Upload the sample data
+
+Check and update `SOURCE_DIR` in `.env` before running:
+
+```powershell
+python upload.py
 ```
 
-## Lifecycle Management
+This script uploads the configured source data and loads delivery-zone records. It performs writes in your Azure account. Review the source directory and target account before running.
 
-The project includes an Azure Storage lifecycle policy:
+### Run the Azure-connected dashboard
 
-| Condition | Action |
-|---|---|
-| After 60 days | Move to Cool |
-| After 180 days | Move to Archive |
-| After 2555 days | Delete |
+```powershell
+python -m streamlit run azure_app.py
+```
 
-Lifecycle policies are managed by Azure and execute automatically according to the configured policy schedule.
+### Azure resources and configuration
 
-## Security
+Create your own resource group and Storage Account. Use a globally unique storage account name. Enable hierarchical namespace at Storage Account creation if you need ADLS Gen2 directory semantics; this setting should not be treated as a casual after-creation toggle.
 
-- Microsoft Entra ID authentication.
-- Private Blob containers.
-- User Delegation SAS for temporary sharing.
-- Read-only permissions for shared files.
-- Environment-based configuration.
-- Secrets excluded from Git.
+The original practical environment used Central India, Standard LRS, StorageV2, HNS enabled, containers `lake` and `images`, table `DeliveryZones`, and file share `warehouse`. These are reference settings only; do not use another person's resource names.
 
-## Testing and Verification
+### Lifecycle policy
 
-The following practicals were successfully demonstrated:
+`lifecycle.json` is a sample lifecycle policy artifact. Review its account-specific scope and rules before applying it to your own account. The documented practical thresholds were:
+- Cool after 60 days
+- Archive after 180 days
+- Delete after 2555 days
 
-| Feature | Verified Result |
+Lifecycle policies can delete data. Do not apply the delete rule to production or valuable data without reviewing the scope and retention requirements.
+
+## Architecture
+
+```text
+Local source datasets
+        |
+        v
+   upload.py / locker.py
+        |
+        v
+ Azure Storage Account (your account)
+   |          |           |
+   v          v           v
+ Blob/ADLS  Table       Azure Files
+ lake       DeliveryZones warehouse
+ images
+        |
+        v
+ azure_app.py (Azure-connected dashboard)
+```
+
+`app.py` is a separate offline sample-data showcase and does not use this Azure architecture at runtime.
+
+## Repository structure
+
+```text
+shopnest-storage-locker/
+â”œâ”€â”€ app.py                  # Public offline Streamlit demo
+â”œâ”€â”€ azure_app.py            # Azure-connected Streamlit application
+â”œâ”€â”€ locker.py               # Azure storage operations
+â”œâ”€â”€ upload.py               # Source-data upload and table initialization
+â”œâ”€â”€ lifecycle.json          # Example lifecycle policy
+â”œâ”€â”€ requirements.txt        # Public demo dependencies
+â”œâ”€â”€ requirements-azure.txt  # Azure implementation dependencies
+â”œâ”€â”€ .env.example            # Safe configuration template
+â””â”€â”€ docs/
+    â”œâ”€â”€ architecture.md
+    â”œâ”€â”€ azure-setup.md
+    â””â”€â”€ testing.md
+```
+
+## Security notes
+
+- Do not commit `.env`, Azure account keys, connection strings, client secrets, or SAS URLs.
+- Keep Blob containers private unless you have a reviewed reason to change access.
+- Prefer Microsoft Entra ID and least-privilege RBAC over long-lived account keys.
+- Treat SAS URLs as bearer credentials: anyone possessing a valid URL may use its granted permissions until expiry or revocation.
+- The public demo does not require Azure secrets.
+
+## Historical practical verification
+
+The original Azure practical run recorded the following results. These are historical results from the author's Azure environment and are not a guarantee for a new deployment:
+
+| Practical | Recorded result |
 |---|---|
 | Lake container | 25 files |
 | Images container | 20 files |
-| SAS file sharing | Product image opened successfully |
 | Delivery Zones | 20 records |
-| Point Lookup | Noida, Pincode 201301 |
-| State Query | UttarPradesh records retrieved |
-| Non-COD Query | 4 records returned |
-| HNS Rename | Directory rename and restoration successful |
-| Azure Files | warehouse share and sample file created |
+| SAS sharing | Product image opened successfully |
+| HNS rename | Directory rename and restoration tested |
+| Azure Files | `warehouse` share and sample file created |
 
-## Learning Outcomes
+## Troubleshooting
 
-- Cloud object storage fundamentals.
-- Data Lake folder partitioning.
-- Azure storage access tiers.
-- Lifecycle management.
-- Secure SAS-based file sharing.
-- Azure Table Storage queries.
-- Hierarchical Namespace operations.
-- Azure Files and SMB storage.
-- Cloud-integrated Python applications.
+- **Azure authentication failed:** run `az login`, check `az account show`, and confirm the correct subscription.
+- **AuthorizationPermissionMismatch:** verify the required data-plane RBAC role and allow time for role assignment propagation.
+- **ResourceNotFound:** confirm the Storage Account, containers, and table exist in your own subscription.
+- **Source directory missing:** correct `SOURCE_DIR` in `.env`; resolve relative paths from the project location.
+- **Public demo dependency issue:** install `requirements.txt` in a clean virtual environment.
+- **Azure app dependency issue:** install `requirements-azure.txt`, not just `requirements.txt`.
+
+## Cleanup
+
+When finished testing, review the resource group and all resources in your own subscription. Delete only resources created for this project and only after confirming that no data needs to be retained. Azure deletion is destructive; previously accrued charges may still appear after deletion.
 
 ## Author
 
 **Anish Kumar**
-Netsmartz
-MCA — Artificial Intelligence & Machine Learning ,Chandigarh University
-
----
-
-Educational project developed to demonstrate practical Microsoft Azure Storage and Data Engineering concepts.
+MCA â€” Artificial Intelligence & Machine Learning, Chandigarh University
+GitHub: https://github.com/Anish7718

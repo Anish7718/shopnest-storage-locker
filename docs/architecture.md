@@ -1,214 +1,47 @@
-# ShopNest Storage Locker — System Architecture
+﻿# ShopNest Storage Locker â€” Architecture
 
-## 1. Project Overview
+## 1. Two execution modes
 
-ShopNest Storage Locker is an Azure-based cloud storage management application for e-commerce datasets.
+### Public demo (`app.py`)
+An offline Streamlit showcase with sample data. It does not instantiate Azure clients, read Azure credentials, or perform cloud writes.
 
-It demonstrates Blob Storage, Data Lake Storage Gen2, Azure Table Storage, Azure Files, lifecycle management and secure file sharing.
+### Azure implementation (`azure_app.py`)
+The original Azure-connected Streamlit application. It uses `locker.py` for authentication and storage operations. Developers must configure their own Azure subscription and resources.
 
-## 2. Technology Stack
+## 2. Azure implementation components
 
-- Python 3.12
-- Microsoft Azure
-- Azure Blob Storage
-- Azure Data Lake Storage Gen2
-- Azure Table Storage
-- Azure Files
-- Azure Identity
-- Streamlit
-- Pandas
+- `azure_app.py`: Streamlit user interface for upload/browse, tiering, SAS sharing, delivery-zone queries, and flat-versus-hierarchical demonstrations.
+- `locker.py`: Azure authentication, Blob/Data Lake operations, tier planning, SAS generation, Table Storage queries, and directory operations.
+- `upload.py`: invokes the upload pipeline and initializes delivery-zone records.
+- `lifecycle.json`: example lifecycle policy artifact; review before applying.
 
-## 3. Application Architecture
+## 3. Storage layout
 
-ShopNest Raw Dataset
-    |
-    v
-Python Upload Pipeline
-    |
-    v
-Azure Storage Account
-    |
-    +-- Blob Storage
-    |       |
-    |       +-- lake container
-    |       +-- images container
-    |
-    +-- Table Storage
-    |       |
-    |       +-- DeliveryZones
-    |
-    +-- Azure Files
-            |
-            +-- warehouse share
+The practical design uses:
+- Blob container `lake` for orders, products, and reviews.
+- Blob container `images` for product SVG images.
+- Table `DeliveryZones` for delivery-zone data.
+- Azure Files share `warehouse` as a companion file-share practical.
 
-Azure Storage Services
-    |
-    v
-Streamlit Dashboard
-    |
-    v
-User Interaction
+Example lake paths:
 
-## 4. Application Components
-
-### app.py
-
-Streamlit frontend providing five modules:
-
-1. Upload and Browse
-2. Access Tiers
-3. Share a File
-4. Delivery Zones
-5. Flat vs Hierarchical
-
-### locker.py
-
-Azure backend responsible for:
-
-- Azure authentication
-- Blob Storage operations
-- Data Lake operations
-- SAS generation
-- Table Storage queries
-- Directory rename operations
-- Storage account information
-
-### upload.py
-
-Responsible for:
-
-- Preparing storage containers
-- Reading source datasets
-- Uploading project files
-- Initializing delivery zone records
-
-## 5. Azure Storage Services
-
-### Azure Blob Storage
-
-Containers:
-
-- lake
-- images
-
-The lake container stores orders, products and customer reviews.
-
-The images container stores product images.
-
-### Azure Data Lake Storage Gen2
-
-Hierarchical Namespace is enabled.
-
-Data structure:
-
+```text
 lake/
-    bronze/
-        shopnest/
-            orders/
-                year=2026/
-                    month=01/
-                    month=02/
-            products/
-            reviews/
+â””â”€â”€ bronze/
+    â””â”€â”€ shopnest/
+        â”œâ”€â”€ orders/
+        â”‚   â””â”€â”€ year=YYYY/
+        â”‚       â””â”€â”€ month=MM/
+        â”œâ”€â”€ products/
+        â””â”€â”€ reviews/
+```
 
-Monthly partitions organize order data by year and month.
+Monthly order partitions use year/month path components.
 
-### Azure Table Storage
+## 4. Authentication and authorization
 
-Table: DeliveryZones
+`locker.py` uses `DefaultAzureCredential`. Local developers can authenticate with Azure CLI (`az login`). Assign the required data-plane RBAC roles at the narrowest practical scope. Do not place credentials in source code or commit `.env`.
 
-| Property | Description |
-|---|---|
-| PartitionKey | State |
-| RowKey | Pincode |
-| City | Delivery city |
-| DeliveryDays | Estimated delivery time |
-| CashOnDelivery | COD availability |
+## 5. Public demo boundary
 
-Supported operations:
-
-- Point lookup
-- State-based queries
-- Non-COD filtering
-
-### Azure Files
-
-File share: warehouse
-
-Demonstrates SMB-based shared file storage for warehouse documents.
-
-## 6. Authentication and Security
-
-The application uses Microsoft Entra ID through Azure Identity.
-
-DefaultAzureCredential is used for passwordless Azure authentication.
-
-Security practices:
-
-- Private Blob containers
-- RBAC-based authorization
-- Read-only User Delegation SAS
-- Short-lived SAS links
-- Environment-based configuration
-- No credentials committed to Git
-
-## 7. Lifecycle Management
-
-Configured Azure lifecycle policy:
-
-| Data Age | Action |
-|---|---|
-| More than 60 days | Cool tier |
-| More than 180 days | Archive tier |
-| More than 2555 days | Delete |
-
-Azure evaluates lifecycle policies automatically.
-
-## 8. Storage Access Tiers
-
-Hot:
-Used for frequently accessed data.
-
-Cool:
-Used for infrequently accessed data.
-
-Archive:
-Used for long-term storage. Archived blobs require rehydration before normal access.
-
-## 9. Flat vs Hierarchical Namespace
-
-Flat Namespace:
-- Folder-like paths are represented using blob name prefixes.
-- Renaming generally requires copy and delete operations.
-
-Hierarchical Namespace:
-- Supports directory-level operations.
-- Directory renaming can be performed as a namespace operation.
-
-## 10. End-to-End Data Flow
-
-1. Read ShopNest source datasets.
-2. Prepare monthly order partitions.
-3. Upload data to Azure Blob Storage.
-4. Organize data using Data Lake Gen2.
-5. Store delivery records in Table Storage.
-6. Store warehouse documents in Azure Files.
-7. Manage historical data through lifecycle policies.
-8. Access storage operations through Streamlit.
-
-## 11. Learning Outcomes
-
-- Cloud object storage
-- Data Lake architecture
-- Data partitioning
-- Storage access tiers
-- Lifecycle management
-- SAS-based secure sharing
-- NoSQL Table Storage
-- Hierarchical Namespace
-- Azure Files and SMB
-- Python cloud integration
-
-## 12. Project Summary
-
-ShopNest Storage Locker demonstrates practical integration of Microsoft Azure Storage services through a Python-based interactive dashboard.
+The public demo uses sample data only. It must not be described as live-connected to the author's Azure account. Azure resources and credentials are not required to deploy `app.py`.

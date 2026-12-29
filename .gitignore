@@ -1,8 +1,11 @@
 ﻿.env
+.env.*
+!.env.example
 .venv/
 __pycache__/
-*.pyc
+*.py[cod]
 .vscode/
 .DS_Store
 Thumbs.db
 .azurite/
+.streamlit/secrets.toml
