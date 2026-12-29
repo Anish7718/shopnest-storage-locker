@@ -1,4 +1,4 @@
-﻿import streamlit as st
+import streamlit as st
 import pandas as pd
 import locker
 
@@ -13,6 +13,15 @@ st.set_page_config(
 
 st.title("🗄️ ShopNest Storage Locker")
 st.caption("Azure Blob Storage | Data Lake | SAS | Table Storage | Azure Files")
+
+# Public deployment safety: keep all Azure write actions disabled.
+DEMO_MODE = True
+
+if DEMO_MODE:
+    st.info(
+        "🌐 Public Read-only Demo Mode: browsing, previews and read queries are enabled. "
+        "Uploads, tier changes, table writes and folder renames are disabled."
+    )
 
 # --------------------------------------------------
 # AZURE CONNECTION
@@ -91,7 +100,7 @@ with tab1:
     col1, col2 = st.columns(2)
 
     with col1:
-        if st.button("🚀 Upload All Project Data", type="primary"):
+        if st.button("🚀 Upload All Project Data", type="primary", disabled=DEMO_MODE):
             with st.spinner("Uploading files to Azure..."):
                 try:
                     results = locker.upload_all(
@@ -243,7 +252,7 @@ with tab2:
         "I understand that this changes actual Azure blob tiers."
     )
 
-    if st.button("🚀 Apply Tiering Rule"):
+    if st.button("🚀 Apply Tiering Rule", disabled=DEMO_MODE):
 
         if not confirm_tiering:
             st.warning("Please confirm before applying the rule.")
@@ -370,7 +379,7 @@ with tab4:
         "and RowKey queries."
     )
 
-    if st.button("📥 Load Delivery Zones"):
+    if st.button("📥 Load Delivery Zones", disabled=DEMO_MODE):
 
         try:
             with st.spinner("Loading delivery zones..."):
@@ -538,7 +547,7 @@ with tab5:
 
     with col1:
 
-        if st.button("➡️ Rename Reviews Folder"):
+        if st.button("➡️ Rename Reviews Folder", disabled=DEMO_MODE):
 
             try:
                 result = locker.rename_folder(
@@ -557,7 +566,7 @@ with tab5:
 
     with col2:
 
-        if st.button("↩️ Restore Original Folder"):
+        if st.button("↩️ Restore Original Folder", disabled=DEMO_MODE):
 
             try:
                 result = locker.rename_folder(
